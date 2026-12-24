@@ -8,7 +8,6 @@ frameworks or factories (those belong in their respective factory classes).
 
 import contextlib
 from collections.abc import Iterator
-from typing import Optional
 
 import pytest
 
@@ -33,7 +32,7 @@ class SoftAssert:
         self,
         actual: object,
         expected: object,
-        message: Optional[str] = None,
+        message: str | None = None,
     ) -> None:
         """Record a failure when ``actual`` does not equal ``expected``."""
         if actual != expected:
@@ -45,7 +44,7 @@ class SoftAssert:
         self,
         container: object,
         member: object,
-        message: Optional[str] = None,
+        message: str | None = None,
     ) -> None:
         """Record a failure when ``member`` is not in ``container``."""
         if member not in container:  # type: ignore[operator]
@@ -57,7 +56,7 @@ class SoftAssert:
         self,
         container: object,
         member: object,
-        message: Optional[str] = None,
+        message: str | None = None,
     ) -> None:
         """Record a failure when ``member`` is in ``container``."""
         if member in container:  # type: ignore[operator]

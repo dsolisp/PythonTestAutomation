@@ -22,6 +22,9 @@ concurrency:
   group: full-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   full-tests:
     runs-on: ubuntu-latest
@@ -31,55 +34,107 @@ jobs:
       CI: 'true'
       OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
       OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+      SUITRUN_URL: ${{ secrets.SUITRUN_URL }}
+      SUITRUN_TOKEN: ${{ secrets.SUITRUN_TOKEN }}
+      SUITRUN_PROJECT_ID: ${{ vars.SUITRUN_PROJECT_ID || secrets.SUITRUN_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: 'uv.lock'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: uv sync --frozen
 
       - name: Install Playwright browsers
-        run: playwright install --with-deps chromium firefox webkit
+        run: uv run playwright install --with-deps chromium firefox webkit
+
+      - name: Prepare report dirs
+        run: mkdir -p reports/junit-parts var/allure-results
 
       - name: Run Playwright smoke test
         if: ${{ inputs.suite == 'all' || inputs.suite == 'smoke' }}
-        run: pytest tests/ui/playwright/test_playwright_smoke.py -m playwright -v --tb=short -n 1
+        run: |
+          uv run pytest tests/ui/playwright/test_playwright_smoke.py -m playwright -v --tb=short -n 1 \
+            --junitxml=reports/junit-parts/playwright.xml
 
       - name: Run Unit Tests
-        run: pytest tests/unit/ -v --tb=short
+        run: |
+          uv run pytest tests/unit/ -v --tb=short \
+            --junitxml=reports/junit-parts/unit.xml
 
       - name: Run Smoke tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'smoke' }}
-        run: pytest tests/ui/practice/ -m smoke --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/ui/practice/ -m smoke --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/smoke.xml || true
 
       - name: Run Advanced tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'advanced' }}
-        run: pytest tests/ui/practice/ -m advanced --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/ui/practice/ -m advanced --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/advanced.xml || true
 
       - name: Run Database UI tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'database' }}
-        run: pytest tests/backend/ -m database --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/backend/ -m database --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/database.xml || true
 
       - name: Run Backend/API tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'backend' }}
-        run: pytest tests/backend/ -m "api and not contract and not database" --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/backend/ -m "api and not contract and not database" --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/backend.xml || true
 
       - name: Run Visual tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'visual' }}
-        run: pytest tests/ui/visual/ -m visual --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/ui/visual/ -m visual --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/visual.xml || true
 
       - name: Run Accessibility tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'a11y' }}
-        run: pytest tests/accessibility/ -m accessibility --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/accessibility/ -m accessibility --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/a11y.xml || true
 
       - name: Run Performance tests
         if: ${{ inputs.suite == 'all' || inputs.suite == 'performance' }}
-        run: pytest tests/performance/ -m performance --alluredir=var/allure-results || true
+        run: |
+          uv run pytest tests/performance/ -m performance --alluredir=var/allure-results \
+            --junitxml=reports/junit-parts/performance.xml || true
+
+      - name: Merge JUnit XML
+        if: always()
+        run: |
+          uv run python scripts/merge_junit.py
+          test -s reports/junit.xml
+
+      - name: Upload merged JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-merged-${{ github.run_id }}
+          path: reports/junit.xml
+          if-no-files-found: warn
+
+      - name: Publish results to Suitrun
+        if: ${{ always() && env.SUITRUN_URL != '' && env.SUITRUN_TOKEN != '' && env.SUITRUN_PROJECT_ID != '' }}
+        uses: dsolisp/suitrun@v0.2.0
+        with:
+          url: ${{ env.SUITRUN_URL }}
+          token: ${{ env.SUITRUN_TOKEN }}
+          format: junit
+          file: reports/junit.xml
+          project-id: ${{ env.SUITRUN_PROJECT_ID }}
+          # workflow_dispatch only — no PR to comment on
+          comment: false
+          strict: 'false'
 
       - name: Upload Allure results (JSON)
         if: always()

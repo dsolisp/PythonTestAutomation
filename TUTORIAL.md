@@ -16,7 +16,7 @@ A step-by-step tutorial to recreate this Selenium/Playwright test automation por
 
 ```bash
 # Create project directory
-mkdir PythonSeleniumProject && cd PythonSeleniumProject
+mkdir PythonTestAutomation && cd PythonTestAutomation
 
 # Create virtual environment
 python -m venv .venv
@@ -41,7 +41,7 @@ mkdir -p pages utils tests/{unit,web,api,performance} data/{test_data,results} r
 
 ### Expected Output
 ```
-PythonSeleniumProject/
+PythonTestAutomation/
 ├── pages/
 ├── utils/
 ├── tests/
@@ -61,51 +61,15 @@ PythonSeleniumProject/
 
 ## Step 2: Install Dependencies
 
-### Create requirements.txt
+### Sync dependencies with uv
 
-```bash
-cat > requirements.txt << 'EOF'
-# Browser Automation
-selenium>=4.27.1
-playwright>=1.49.1
-webdriver-manager>=4.0.2
-
-# Test Framework
-pytest>=8.3.5
-pytest-html>=4.1.1
-pytest-json-report>=1.5.0
-pytest-xdist>=3.6.1
-pytest-timeout>=2.3.1
-pytest-rerunfailures>=15.0
-
-# API Testing
-requests>=2.32.3
-allure-pytest>=2.13.5
-
-# Visual Testing
-Pillow>=11.0.0
-pixelmatch>=0.3.0
-
-# Utilities
-python-dotenv>=1.0.1
-PyYAML>=6.0.1
-Jinja2>=3.1.6
-
-# Load Testing
-locust>=2.24.0
-
-# Dev Tools
-ruff>=0.9.2
-mypy>=1.14.1
-bandit>=1.7.10
-EOF
-```
+Dependencies live in `pyproject.toml` and are locked in `uv.lock` (single source of truth).
 
 ### Install Packages
 
 ```bash
-pip install -r requirements.txt
-playwright install  # Install browser binaries
+uv sync --frozen
+uv run playwright install  # Install browser binaries
 ```
 
 **Verification:**
@@ -123,8 +87,6 @@ python -c "import selenium; import playwright; print('✅ Dependencies installed
 
 ```python
 from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
-from webdriver_manager.chrome import ChromeDriverManager
 
 class WebDriverFactory:
     """Factory for creating configured WebDriver instances."""
@@ -150,21 +112,20 @@ class WebDriverFactory:
                 options.add_argument("--headless=new")
             options.add_argument("--no-sandbox")
             options.add_argument("--disable-dev-shm-usage")
-
-            service = Service(ChromeDriverManager().install())
-            return webdriver.Chrome(service=service, options=options)
+            # Selenium 4 Selenium Manager resolves the driver binary
+            return webdriver.Chrome(options=options)
 
         raise ValueError(f"Unsupported browser: {browser}")
 ```
 
-**Why webdriver-manager?**
-- Automatically downloads correct driver version
-- No manual driver updates needed
+**Why Selenium Manager?**
+- Built into Selenium 4 — no third-party driver manager
+- Downloads the matching driver version automatically
 - Works across different OS platforms
 
 ### 3.3 Error Handler (`utils/error_handler.py`)
 
-**Purpose**: Readable failures, optional screenshots, and **stdlib-only** retries (no extra retry library in `requirements.txt`).
+**Purpose**: Readable failures, optional screenshots, and **stdlib-only** retries (no extra retry library in `pyproject.toml`).
 
 **What’s in the file today**: `format_error` / `CleanException`, `ScreenshotService`, and `SmartErrorHandler.handle_error` plus `execute_with_retry` (loop + `time.sleep`, capped backoff).
 
@@ -445,7 +406,7 @@ python scripts/run_full_workflow.py
 | Problem | Solution |
 |---------|----------|
 | `WebDriverException` | Run `playwright install` or check browser version |
-| `ImportError` | Run `pip install -r requirements.txt` |
+| `ImportError` | Run `uv sync --frozen` |
 | Tests timeout | Increase `--timeout` or check network |
 | Flaky tests | Add waits, check element visibility |
 

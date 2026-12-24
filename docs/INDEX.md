@@ -184,7 +184,7 @@ locust -f tests/performance/locustfile.py  # Load testing
 
 ## 🆘 Troubleshooting
 
-- **Import errors**: Ensure `pip install -r requirements.txt`
+- **Import errors**: Ensure `uv sync --frozen`
 - **Playwright not found**: Run `playwright install`
 - **No flaky tests**: Need 3+ runs with mixed pass/fail results
 - **Allure not generating**: Install Allure CLI: `brew install allure`

@@ -1,10 +1,8 @@
 name: "Install Python dependencies"
-description: "Install pip dependencies from requirements.txt"
+description: "Install locked dependencies via uv sync --frozen"
 runs:
   using: "composite"
   steps:
     - name: Install dependencies
       shell: bash
-      run: |
-        pip install --upgrade pip
-        pip install -r requirements.txt
+      run: uv sync --frozen

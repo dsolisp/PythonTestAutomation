@@ -1,9 +1,9 @@
-# Python Selenium Test Automation Framework
+# PythonTestAutomation
 
-[![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
-[![Selenium](https://img.shields.io/badge/Selenium-4.27-green.svg)](https://selenium.dev)
-[![Playwright](https://img.shields.io/badge/Playwright-1.49-blueviolet.svg)](https://playwright.dev)
-[![Pytest](https://img.shields.io/badge/Pytest-7.x-orange.svg)](https://pytest.org)
+[![Python](https://img.shields.io/badge/Python-3.13-blue.svg)](https://python.org)
+[![Selenium](https://img.shields.io/badge/Selenium-4-green.svg)](https://selenium.dev)
+[![Playwright](https://img.shields.io/badge/Playwright-Python-blueviolet.svg)](https://playwright.dev)
+[![Pytest](https://img.shields.io/badge/Pytest-8.x-orange.svg)](https://pytest.org)
 [![Tests](https://img.shields.io/badge/Tests-200%2B-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -27,7 +27,7 @@
 |---------|----------------|
 | **Dual framework** | Selenium drives most UI tests; Playwright (`utils/playwright_factory.py`, sample under `tests/ui/playwright/`) for extension and CI parity |
 | **Real CI/CD Integration** | GitHub Actions (`.github/workflows/ci.yml`, `full-tests.yml`, `nightly.yml`) |
-| **Flaky Test Detection** | pytest-history tracks test reliability over time |
+| **Retries & flaky handling** | `pytest-rerunfailures` + stdlib backoff in `utils/error_handler.py` |
 | **Visual Regression Testing** | Selenium screenshots + Pillow + pixelmatch (`utils/diff_handler.py`), baselines in `baselines/` |
 | **Load + perf** | `pytest-benchmark` in `tests/performance/`; Locust file `tests/performance/locustfile.py` for HTTP load demos |
 | **Retries & failures** | `SmartErrorHandler.execute_with_retry` (stdlib backoff) + failure screenshots via `conftest` / settings |
@@ -41,17 +41,18 @@
 
 ## 📋 Prerequisites
 
-- **Python 3.9+** (tested with 3.9.6, 3.13)
+- **Python 3.13+** and [uv](https://docs.astral.sh/uv/)
 - **Git** for version control
 - **Modern web browsers** (Chrome, Firefox, Edge, Safari)
 - **4GB+ RAM** recommended for full test suite
-- **Internet connection** for browser driver downloads
+- **Internet connection** for Selenium Manager / Playwright browser downloads
 
 ## ⚡ Quick Start
 
 ```bash
-# One-command setup and full QA pipeline
-./setup_env.sh && python scripts/run_full_workflow.py
+git clone https://github.com/dsolisp/PythonTestAutomation.git
+cd PythonTestAutomation
+./setup_env.sh && uv run python scripts/run_full_workflow.py
 ```
 
 That's it! Runs tests, generates reports, and checks for flaky tests automatically.
@@ -68,7 +69,7 @@ That's it! Runs tests, generates reports, and checks for flaky tests automatical
 - **Load testing**: Locust (`tests/performance/locustfile.py`) plus `pytest-benchmark` in the same folder
 
 ### 📊 Intelligence & analytics
-- **Flaky history**: `pytest-history` (SQLite `.test-results.db`) — see [docs/guides/TEST_ANALYTICS.md](docs/guides/TEST_ANALYTICS.md)
+- **Retries**: `pytest-rerunfailures` plus stdlib backoff — see [docs/guides/TEST_ANALYTICS.md](docs/guides/TEST_ANALYTICS.md)
 - **Workflow output**: `scripts/run_full_workflow.py` writes CSV/JSON under `var/data/results` and reports under `var/reports/`
 - **Reporting**: Allure (`allure-pytest`), pytest-html, pytest-json-report where configured
 - **Benchmarking**: `pytest-benchmark` under `tests/performance/`
@@ -91,7 +92,7 @@ That's it! Runs tests, generates reports, and checks for flaky tests automatical
 ## 🏗️ Project Structure
 
 ```
-PythonSeleniumProject/
+PythonTestAutomation/
 ├── 🐚 setup_env.sh                  # ⚙️ Auto environment setup
 ├── 📁 docs/                         # 📚 Documentation index, ADRs, guides
 │   ├── INDEX.md                     # Complete documentation index
@@ -244,29 +245,26 @@ CI is defined under `.github/workflows/` (for example `ci.yml` for PR checks, `f
 
 **❌ Import Errors**
 ```bash
-# Ensure virtual environment is activated
-source venv-enhanced/bin/activate
-
-# Reinstall requirements
-pip install -r requirements.txt
+# Sync locked dependencies
+uv sync --frozen
+source .venv/bin/activate
 ```
 
 **❌ Browser Driver Issues**
 ```bash
 # Install Playwright browsers
-playwright install
+uv run playwright install
 
-# Update Selenium drivers
-webdriver-manager update
+# Selenium 4 uses built-in Selenium Manager (no webdriver-manager)
 ```
 
 **❌ Visual regression setup**
 ```bash
-# Pixelmatch + Pillow are in requirements.txt — reinstall if needed
-pip install -r requirements.txt
+# Pixelmatch + Pillow come from pyproject.toml / uv.lock
+uv sync --frozen
 
 # Run visual tests (creates baselines under baselines/ if missing — commit intentionally)
-pytest tests/ui/visual/test_visual_regression.py -v
+uv run pytest tests/ui/visual/test_visual_regression.py -v
 ```
 
 **❌ Allure Reporting Issues**
@@ -280,11 +278,8 @@ allure serve var/allure-results
 
 **❌ Performance Testing**
 ```bash
-# Install Locust for load testing
-pip install locust
-
-# Run load tests
-locust -f tests/performance/locustfile.py
+# Locust is declared in pyproject.toml
+uv run locust -f tests/performance/locustfile.py
 ```
 
 **❌ Code Quality Checks**
@@ -293,10 +288,10 @@ locust -f tests/performance/locustfile.py
 bash scripts/run_ci_checks.sh
 
 # Format code
-ruff format .
+uv run ruff format .
 
 # Check types
-mypy .
+uv run mypy .
 ```
 
 ### Environment-Specific Issues
@@ -309,7 +304,7 @@ mypy .
 
 1. Fork the repository
 2. Run quality checks: `bash scripts/run_ci_checks.sh`
-3. Make changes and test: `python scripts/run_full_workflow.py`
+3. Make changes and test: `uv run python scripts/run_full_workflow.py`
 4. Follow the established patterns (Page Object Model, hamcrest assertions, etc.)
 5. Update documentation if adding new features
 6. Submit a pull request
@@ -320,13 +315,13 @@ mypy .
 ./setup_env.sh
 
 # Run tests in watch mode during development
-pytest tests/unit/ -v --tb=short
+uv run pytest tests/unit/ -v --tb=short
 
 # Check code quality
-ruff check . && mypy .
+uv run ruff check . && uv run mypy .
 
 # Run full pipeline before committing
-python scripts/run_full_workflow.py
+uv run python scripts/run_full_workflow.py
 ```
 
 ---

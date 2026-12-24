@@ -6,13 +6,13 @@ This guide shows you how to use the code quality and security tools **locally** 
 
 ```bash
 # Install framework with development tools (recommended)
-pip install -r requirements.txt
+uv sync --frozen
 
 # For advanced CI/CD features (optional)
-pip install -r requirements-dev.txt
+uv sync --frozen --group dev
 ```
 
-**Note:** All essential development tools (ruff, mypy, bandit, safety) are now included in the main `requirements.txt` for easy local development!
+**Note:** Runtime and dev tools are declared in `pyproject.toml` and locked in `uv.lock`. Use `uv sync --frozen`.
 
 ## 📝 Code Quality Tools (Local Usage)
 
@@ -91,7 +91,7 @@ safety check --json --output safety-report.json
 
 **Check specific requirements file:**
 ```bash
-safety check -r requirements.txt
+uv run safety scan || true
 ```
 
 ## ⚡ Quick Development Workflow

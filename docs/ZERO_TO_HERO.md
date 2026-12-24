@@ -4,7 +4,7 @@
 
 ## Table of Contents
 
-> **Source of truth:** Retry and failure formatting live in `utils/error_handler.py` (`SmartErrorHandler`, `execute_with_retry`, `format_error`, `ScreenshotService`). This tutorial matches that implementation (stdlib only — no `tenacity` in `requirements.txt`).
+> **Source of truth:** Retry and failure formatting live in `utils/error_handler.py` (`SmartErrorHandler`, `execute_with_retry`, `format_error`, `ScreenshotService`). This tutorial matches that implementation (stdlib only — no `tenacity` in `pyproject.toml`).
 
 1. [Introduction](#introduction)
 2. [Prerequisites](#prerequisites)
@@ -268,7 +268,7 @@ pytest-history list runs
 ```bash
 # 1. Clone the project
 git clone <repository-url>
-cd PythonSeleniumProject
+cd PythonTestAutomation
 
 # 2. Create virtual environment
 python3 -m venv venv
@@ -276,7 +276,7 @@ source venv/bin/activate  # Linux/Mac
 # or: venv\Scripts\activate  # Windows
 
 # 3. Install dependencies
-pip install -r requirements.txt
+uv sync --frozen
 
 # 4. Install Playwright browsers
 playwright install chromium firefox
@@ -286,7 +286,7 @@ pytest --version
 python -c "from selenium import webdriver; print('Selenium OK')"
 ```
 
-**Expected Output** (versions depend on `requirements.txt`; pytest is pinned to 7.x for `pytest-history` compatibility):
+**Expected Output** (versions come from `pyproject.toml` / `uv.lock`; pytest 8+ on Python 3.13):
 
 ```
 pytest 7.x.x
@@ -606,11 +606,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v4
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: pytest tests/unit/ -v --cov=pages --cov=utils
+          python-version: '3.13'
+      - run: uv sync --frozen
+      - run: uv run pytest tests/unit/ -v --cov=pages --cov=utils
 
   # 2. Browser tests (requires Playwright/Selenium)
   e2e-tests:
@@ -618,10 +618,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v4
-      - run: pip install -r requirements.txt
-      - run: playwright install chromium
-      - run: pytest tests/ui/ -v --headless
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.13'
+      - run: uv sync --frozen
+      - run: uv run playwright install chromium
+      - run: uv run pytest tests/ui/ -v --headless
 ```
 
 ### Key CI/CD Concepts
@@ -642,11 +644,11 @@ jobs:
 ```bash
 # Error: "chromedriver" not found
 
-# Solution: Let webdriver-manager handle it
-pip install webdriver-manager
+# Solution: Selenium 4 Selenium Manager resolves drivers automatically
+# (no webdriver-manager). Ensure Chrome/Chromium is installed.
 ```
 
-The framework uses `webdriver-manager` to automatically download drivers.
+Selenium Manager ships with Selenium 4 and downloads the matching driver.
 
 #### 2. Element Not Found
 
@@ -698,7 +700,7 @@ handler.execute_with_retry(
 Common causes:
 - **Timing issues**: Add explicit waits, not `time.sleep()`
 - **Screen size**: CI runs headless at different resolution
-- **Missing dependencies**: Check requirements.txt
+- **Missing dependencies**: Run `uv sync --frozen`
 
 ```python
 # Fix: Use explicit waits
@@ -730,7 +732,7 @@ pytest-history flakes
 ### Project Structure
 
 ```
-PythonSeleniumProject/
+PythonTestAutomation/
 ├── pages/                 # Page objects
 │   ├── base_page.py       # Common Selenium methods
 │   └── sauce/             # SauceDemo flows (login, inventory, cart, checkout)

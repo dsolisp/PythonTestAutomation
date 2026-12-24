@@ -9,35 +9,44 @@ concurrency:
   group: nightly-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   nightly-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      SUITRUN_URL: ${{ secrets.SUITRUN_URL }}
+      SUITRUN_TOKEN: ${{ secrets.SUITRUN_TOKEN }}
+      SUITRUN_PROJECT_ID: ${{ vars.SUITRUN_PROJECT_ID || secrets.SUITRUN_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.13
         uses: ./.github/actions/setup-python
         with:
-          python-version: '3.11'
+          python-version: '3.13'
 
       - name: Install dependencies
         uses: ./.github/actions/install-deps
 
       - name: Create directories
-        run: mkdir -p allure-results var/logs
+        run: mkdir -p allure-results var/logs reports/junit-parts
 
       - name: Run unit tests
         run: |
-          pytest tests/unit/ -v --tb=short \
+          uv run pytest tests/unit/ -v --tb=short \
             --alluredir=allure-results \
+            --junitxml=reports/junit-parts/unit.xml \
             --override-ini="addopts=--tb=short --durations=5 --strict-markers --strict-config --disable-warnings" \
             || true
 
       - name: Run backend (API + DB) tests
         run: |
-          pytest tests/backend/ -v --tb=short \
+          uv run pytest tests/backend/ -v --tb=short \
             --alluredir=allure-results \
+            --junitxml=reports/junit-parts/backend.xml \
             --override-ini="addopts=--tb=short --durations=5 --strict-markers --strict-config --disable-warnings" \
             || true
 
@@ -48,10 +57,38 @@ jobs:
 
       - name: Run visual regression tests
         run: |
-          pytest tests/ui/visual/ -v --tb=short --headless \
+          uv run pytest tests/ui/visual/ -v --tb=short --headless \
             --alluredir=allure-results \
+            --junitxml=reports/junit-parts/visual.xml \
             --override-ini="addopts=--tb=short --durations=5 --strict-markers --strict-config --disable-warnings" \
             || true
+
+      - name: Merge JUnit XML
+        if: always()
+        run: |
+          uv run python scripts/merge_junit.py
+          test -s reports/junit.xml
+
+      - name: Upload merged JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-merged-${{ github.run_id }}
+          path: reports/junit.xml
+          if-no-files-found: warn
+
+      - name: Publish results to Suitrun
+        if: ${{ always() && env.SUITRUN_URL != '' && env.SUITRUN_TOKEN != '' && env.SUITRUN_PROJECT_ID != '' }}
+        uses: dsolisp/suitrun@v0.2.0
+        with:
+          url: ${{ env.SUITRUN_URL }}
+          token: ${{ env.SUITRUN_TOKEN }}
+          format: junit
+          file: reports/junit.xml
+          project-id: ${{ env.SUITRUN_PROJECT_ID }}
+          # schedule / workflow_dispatch only — no PR to comment on
+          comment: false
+          strict: 'false'
 
       - name: Setup Node for metrics + Allure CLI
         if: always()
@@ -124,4 +161,3 @@ jobs:
             FINAL_URL="${R2_PUBLIC_URL}/${{ github.event.repository.name }}/${{ github.run_id }}/index.html"
             echo "Hosted copy (R2): [index.html](${FINAL_URL})" >> "$GITHUB_STEP_SUMMARY"
           fi
-
