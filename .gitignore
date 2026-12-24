@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# PythonSeleniumProject .gitignore
+# PythonTestAutomation .gitignore
 # 7 Laws of QA Automation — Law 3: Repeatability (no local state committed)
 # ADR-009: Auth state must never be committed
 # ═══════════════════════════════════════════════════════════════════════════════

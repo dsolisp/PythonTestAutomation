@@ -247,7 +247,7 @@ def pytest_runtest_makereport(item):
 
 def pytest_configure(config):
     """Register test markers."""
-    configure_tracing(service_name="PythonSeleniumProject")
+    configure_tracing(service_name="PythonTestAutomation")
     markers = [
         "ui: UI automation tests (tests/ui/)",
         "web: Legacy alias for ui tests",

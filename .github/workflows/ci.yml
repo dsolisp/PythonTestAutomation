@@ -11,6 +11,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   quality-and-unit:
     name: Unit & API Tests
@@ -19,29 +22,30 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: 'uv.lock'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: uv sync --frozen
 
       - name: Lint
-        run: ruff check --target-version=py39 .
+        run: uv run ruff check .
 
       - name: Format Check
-        run: ruff format --check --target-version=py39 .
+        run: uv run ruff format --check .
 
       - name: Typecheck
-        run: mypy . --ignore-missing-imports
+        run: uv run mypy . --ignore-missing-imports
+
+      - name: Architecture contracts
+        run: uv run lint-imports
 
       - name: Audit (Static Waits)
         run: bash scripts/audit_static_waits.sh
 
-      - name: Audit (Dependencies)
-        run: safety scan || true
-
       - name: Run Unit Tests
-        run: pytest tests/unit/ -v --tb=short
+        run: uv run pytest tests/unit/ -v --tb=short

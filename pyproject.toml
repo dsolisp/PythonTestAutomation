@@ -1,14 +1,13 @@
 # ── Project metadata ──────────────────────────────────────────────────────────
 [project]
-name = "python-selenium-project"
+name = "python-test-automation"
 version = "0.1.0"
-description = "QA Portfolio — Python / Selenium Gold Standard"
+description = "QA Portfolio — Python Test Automation (Selenium 4 + Playwright)"
 requires-python = ">=3.13"
 
 dependencies = [
-    # Browser automation
+    # Browser automation (Selenium Manager ships with Selenium 4)
     "selenium>=4.20.0",
-    "webdriver-manager>=4.0.0",
     "playwright>=1.40.0",
     # Test framework & assertions
     "pytest>=8.3.0",
@@ -27,6 +26,19 @@ dependencies = [
     "structlog>=24.4.0",
     # Accessibility
     "axe-selenium-python>=2.1.6",
+    # Visual regression
+    "Pillow>=10.0.0",
+    "pixelmatch>=0.3.0",
+    # Observability
+    "opentelemetry-api>=1.25.0",
+    "opentelemetry-sdk>=1.25.0",
+    "opentelemetry-exporter-otlp>=1.25.0",
+    "opentelemetry-instrumentation-requests>=0.46b0",
+    "opentelemetry-instrumentation-urllib3>=0.46b0",
+    # Load / DB helpers
+    "locust>=2.20.0",
+    "testcontainers>=4.0.0",
+    "psycopg[binary]>=3.2.0",
     # Utilities
     "requests>=2.31.0",
     "PyYAML>=6.0.1",
@@ -38,6 +50,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ruff>=0.7.0",
+    "mypy>=1.7.0",
+    "bandit>=1.7.0",
     "lefthook>=1.7.0",
     "types-requests>=2.31.0",
 ]

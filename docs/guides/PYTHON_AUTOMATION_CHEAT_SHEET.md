@@ -650,8 +650,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v4
         with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
+          python-version: '3.13'
+      - run: uv sync --frozen
       - run: pytest tests/unit/ -v --cov
       - run: pytest-history flakes || true
 ```

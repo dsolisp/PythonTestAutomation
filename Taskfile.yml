@@ -1,7 +1,7 @@
 version: "3"
 
 # ──────────────────────────────────────────────────────────────────────────────
-# QA Portfolio — Python / Selenium Stack
+# QA Portfolio — Python Test Automation (Selenium 4 + Playwright)
 # Interface contract: task names are IDENTICAL across all 5 repos.
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -111,9 +111,9 @@ tasks:
   # ── Setup ─────────────────────────────────────────────────────────────────
 
   setup:
-    desc: "Install all dependencies via uv"
+    desc: "Install all dependencies via uv (frozen lockfile)"
     cmds:
-      - uv sync
+      - uv sync --frozen
 
   # ── CI convenience ────────────────────────────────────────────────────────
 

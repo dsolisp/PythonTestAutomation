@@ -1,5 +1,8 @@
 """
 WebDriver and Database factory classes for test automation.
+
+Drivers are resolved by Selenium 4's built-in Selenium Manager
+(no webdriver-manager / manual ChromeDriver installs).
 """
 
 import logging
@@ -13,14 +16,8 @@ from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options as ChromeOptions
-from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.edge.options import Options as EdgeOptions
-from selenium.webdriver.edge.service import Service as EdgeService
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
-from selenium.webdriver.firefox.service import Service as FirefoxService
-from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.firefox import GeckoDriverManager
-from webdriver_manager.microsoft import EdgeChromiumDriverManager
 
 from config.constants import PATHS, USER_AGENTS
 
@@ -72,8 +69,7 @@ class WebDriverFactory:
         if window_size:
             options.add_argument(f"--window-size={window_size[0]},{window_size[1]}")
 
-        service = ChromeService(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
+        driver = webdriver.Chrome(options=options)
 
         # Store the temp directory path for cleanup
         driver._temp_user_data_dir = temp_user_data_dir  # noqa: SLF001
@@ -110,8 +106,7 @@ class WebDriverFactory:
             options.add_argument(f"--width={window_size[0]}")
             options.add_argument(f"--height={window_size[1]}")
 
-        service = FirefoxService(GeckoDriverManager().install())
-        driver = webdriver.Firefox(service=service, options=options)
+        driver = webdriver.Firefox(options=options)
 
         if not headless and not window_size:
             driver.maximize_window()
@@ -142,8 +137,7 @@ class WebDriverFactory:
         if window_size:
             options.add_argument(f"--window-size={window_size[0]},{window_size[1]}")
 
-        service = EdgeService(EdgeChromiumDriverManager().install())
-        driver = webdriver.Edge(service=service, options=options)
+        driver = webdriver.Edge(options=options)
 
         # Remove webdriver property that can be detected
         driver.execute_script(
@@ -168,8 +162,7 @@ class WebDriverFactory:
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
         options.add_argument("--disable-gpu")
-        service = ChromeService(ChromeDriverManager().install())
-        return webdriver.Chrome(service=service, options=options)
+        return webdriver.Chrome(options=options)
 
 
 class DatabaseFactory:

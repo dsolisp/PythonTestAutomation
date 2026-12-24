@@ -14,7 +14,7 @@ import json
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 # --- VIRTUAL ENVIRONMENT DETECTION ---
@@ -91,7 +91,7 @@ def validate_environment():
 
     if missing:
         print(f"[ERROR] Missing packages: {', '.join(missing)}")
-        print("Please install requirements.txt: pip install -r requirements.txt")
+        print("Please sync deps: uv sync --frozen")
         sys.exit(1)
     print(f"[PRE] All {len(required_packages)} required packages found.")
 
@@ -101,7 +101,7 @@ def run_pytest(test_path, label):
     print(f"[TEST] Running {label} tests: {test_path}")
     # Ensure results dir exists and create a timestamped json-report
     # directly in data/results
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     json_file = RESULTS_DIR / f"test_results_{label}_{timestamp}.json"
     result = subprocess.run(
         [
@@ -173,20 +173,10 @@ def run_analytics():
 
 
 def run_flaky_detection():
-    print("[POST] Running flaky test detection (pytest-history)...")
-    result = subprocess.run(
-        [str(VENV_PYTHON), "-m", "pytest_history", "flakes"],
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=str(PROJECT_ROOT),
+    # pytest-history pins pytest<8; this project targets pytest 8+.
+    print(
+        "[POST] Skipping pytest-history flaky detection (incompatible with pytest 8+)."
     )
-    if result.stdout.strip():
-        print(result.stdout)
-    else:
-        print("[POST] No flaky tests detected yet. Run more tests to build history.")
-    if result.returncode != 0 and result.stderr:
-        print(f"[WARN] Flaky detection issue: {result.stderr}")
 
 
 def archive_old_results(max_reports=30):
