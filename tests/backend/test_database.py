@@ -32,6 +32,16 @@ except (ImportError, AttributeError):  # pragma: no cover
     pass
 
 
+def _postgres_stack_available() -> bool:
+    """True when testcontainers + psycopg are importable."""
+    return PostgresContainer is not None and psycopg is not None
+
+
+def _want_testcontainers() -> bool:
+    """Opt-in Postgres path. Default is SQLite so CI runs without Docker."""
+    return os.getenv("USE_TESTCONTAINERS", "0") == "1"
+
+
 @pytest.mark.database
 @pytest.mark.api
 class TestDatabase:
@@ -42,29 +52,35 @@ class TestDatabase:
 
     @pytest.fixture
     def db_connection(self):
-        # Showcase tier (L3): ephemeral Postgres via Testcontainers.
-        # If Docker isn't available (or you want local SQLite), set USE_TESTCONTAINERS=0.
-        use_testcontainers = os.getenv("USE_TESTCONTAINERS", "1") != "0"
-        if not use_testcontainers:
-            conn = sqlite3.connect(":memory:")
-            seed(conn)
-            yield conn
-            conn.close()
+        """Provide an isolated DB connection per test.
+
+        Default: in-memory SQLite (no Docker). Set ``USE_TESTCONTAINERS=1`` to
+        use ephemeral Postgres; that path skips with an explicit reason when
+        packages or Docker are unavailable.
+        """
+        if _want_testcontainers():
+            if not _postgres_stack_available():
+                pytest.skip(
+                    "USE_TESTCONTAINERS=1 but testcontainers/psycopg are not installed",
+                )
+            try:
+                with PostgresContainer("postgres:16-alpine") as pg:
+                    conn = psycopg.connect(pg.get_connection_url())
+                    try:
+                        seed(conn)
+                        yield conn
+                    finally:
+                        conn.close()
+            except Exception as e:  # pragma: no cover
+                pytest.skip(
+                    f"Postgres via Testcontainers unavailable (Docker required): {e}",
+                )
             return
 
-        if PostgresContainer is None or psycopg is None:
-            pytest.skip("Testcontainers/Postgres not installed")  # pragma: no cover
-
-        try:
-            with PostgresContainer("postgres:16-alpine") as pg:
-                conn = psycopg.connect(pg.get_connection_url())
-                try:
-                    seed(conn)
-                    yield conn
-                finally:
-                    conn.close()
-        except Exception as e:  # pragma: no cover
-            pytest.skip(f"Testcontainers/Postgres not available: {e}")
+        conn = sqlite3.connect(":memory:")
+        seed(conn)
+        yield conn
+        conn.close()
 
     # ── Example 1: Seed → Login (Precondition) ──────────────────────────
     def test_example_1_seeds_user_then_login(self, selenium_driver, db_connection):
