@@ -59,6 +59,19 @@ dev = [
 [tool.uv]
 package = false
 
+# ── Mypy (strict enough for CI without blanket --ignore-missing-imports) ──────
+[tool.mypy]
+python_version = "3.13"
+warn_unused_configs = true
+ignore_missing_imports = false
+check_untyped_defs = false
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["axe_selenium_python"]
+ignore_missing_imports = true
+
+
 # ── Ruff (linter + formatter — replaces flake8, black, isort, pylint) ─────────
 [tool.ruff]
 exclude = [

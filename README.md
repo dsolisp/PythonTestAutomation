@@ -1,5 +1,8 @@
 # PythonTestAutomation
 
+[![CI](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/ci.yml/badge.svg)](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/ci.yml)
+[![Nightly Test Suite](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/nightly.yml/badge.svg)](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/nightly.yml)
+[![Gavel](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/gavel-pr-gate.yml/badge.svg)](https://github.com/dsolisp/PythonTestAutomation/actions/workflows/gavel-pr-gate.yml)
 [![Python](https://img.shields.io/badge/Python-3.13-blue.svg)](https://python.org)
 [![Selenium](https://img.shields.io/badge/Selenium-4-green.svg)](https://selenium.dev)
 [![Playwright](https://img.shields.io/badge/Playwright-Python-blueviolet.svg)](https://playwright.dev)
@@ -8,6 +11,43 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Enterprise-grade test automation portfolio demonstrating modern QA engineering** 🚀
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph engines [Dual browser engines]
+    Se["Selenium 4<br/>Selenium Manager"]
+    PW["Python Playwright"]
+  end
+
+  subgraph layers [pytest layers]
+    Tests[Tests]
+    Pages["Pages / Components"]
+    Loc["Locators / Utils"]
+  end
+
+  subgraph quality [Quality gates]
+    Ruff[ruff check + format]
+    Mypy[mypy]
+    Imp[import-linter]
+    Gavel[Gavel pr-check]
+  end
+
+  subgraph report [Reporting]
+    JUnit[JUnit XML]
+    Suitrun["Suitrun v0.2.0"]
+  end
+
+  Tests --> Pages --> Loc
+  Tests --> Se
+  Tests --> PW
+  Ruff --> Tests
+  Mypy --> Tests
+  Imp --> Tests
+  Gavel --> Tests
+  Tests --> JUnit --> Suitrun
+```
 
 ---
 

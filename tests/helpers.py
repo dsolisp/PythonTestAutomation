@@ -88,27 +88,26 @@ def soft_assert() -> Iterator[SoftAssert]:
 
 
 def require_database_connection(driver):
-    """
-    Helper function to ensure driver fixture provides database connection.
+    """Fail fast when the legacy ``driver`` fixture shape is missing a DB.
 
-    This function is used in tests that require database connectivity.
-    It validates that the driver fixture returns a tuple containing both
-    the WebDriver instance and a database connection.
+    New database tests should use the ``db_connection`` fixture in
+    ``tests/backend/test_database.py`` (in-memory SQLite by default). This
+    helper only validates the legacy ``(webdriver, db)`` tuple from ``conftest``.
+
+    A missing connection is a setup error, not an optional environment skip.
 
     Args:
-        driver: Driver fixture that should be a tuple (driver, db_connection)
+        driver: Value from the legacy ``driver`` fixture.
 
     Raises:
-        pytest.skip: If driver is not a tuple with database connection
-
-    Example:
-        >>> def test_with_db(driver):
-        ...     require_database_connection(driver)
-        ...     web_driver, db_conn = driver
-        ...     # Test code that uses both driver and database
+        pytest.fail.Exception: When ``driver`` is not ``(webdriver, db)`` with a
+            non-``None`` connection.
     """
-    if not (isinstance(driver, (tuple, list)) and len(driver) > 1):
-        pytest.skip(
-            "Database connection not available - driver fixture must return "
-            "(driver, db)",
+    if not (
+        isinstance(driver, (tuple, list)) and len(driver) > 1 and driver[1] is not None
+    ):
+        pytest.fail(
+            "Database connection required: use the legacy driver fixture that "
+            "returns (driver, db) with a live connection, or inject "
+            "db_connection from tests/backend/test_database.py",
         )
